@@ -1,0 +1,6 @@
+package pdc;
+import java.net.*;import java.io.*;import java.util.concurrent.*;import java.util.stream.*;
+public class Worker {
+ public static void main(String[] args)throws Exception{int port=Integer.parseInt(args[0]);String bind=args.length>1?args[1]:"127.0.0.1";ExecutorService pool=Executors.newFixedThreadPool(4);try(ServerSocket server=new ServerSocket(port,50,InetAddress.getByName(bind))){System.out.println("Worker listening "+bind+":"+port);while(true){Socket s=server.accept();pool.submit(()->handle(s));}}finally{pool.shutdown();}}
+ static void handle(Socket s){try(s;DataInputStream in=new DataInputStream(s.getInputStream());DataOutputStream out=new DataOutputStream(s.getOutputStream())){s.setSoTimeout(30000);String mode=in.readUTF();int n=in.readInt();if(n<0||n>100000)throw new IOException("Invalid batch");String[] urls=new String[n];for(int i=0;i<n;i++)urls[i]=in.readUTF();long start=System.nanoTime();if(!mode.equals("CPU")){out.writeBoolean(false);out.writeUTF("Unsupported mode");return;}int[] scores=Detector.scan(java.util.Arrays.asList(urls),true);out.writeBoolean(true);out.writeLong(System.nanoTime()-start);for(int score:scores)out.writeInt(score);}catch(IOException ex){System.err.println(ex);}}
+}

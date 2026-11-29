@@ -1,0 +1,5 @@
+https://example.com
+https://example.org
+http://192.0.2.1/verify-login
+https://example.com@192.0.2.2/password
+invalid-url

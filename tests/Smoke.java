@@ -1,0 +1,3 @@
+package pdc;
+import java.util.*;
+public class Smoke {public static void main(String[] args)throws Exception{List<String> urls=List.of("https://example.com","http://192.0.2.1/verify-login","bad");Master.Result r=Master.scan(urls,List.of("127.0.0.1:5001","127.0.0.1:5002"),"CPU");if(!Arrays.equals(r.scores(),new int[]{0,8,-1}))throw new AssertionError(Arrays.toString(r.scores()));System.out.println("PASS distributed CPU: "+Arrays.toString(r.scores()));if(!Arrays.equals(r.scores(),Detector.scan(urls,false))||!Arrays.equals(r.scores(),Detector.scan(urls,true)))throw new AssertionError("Mode mismatch");System.out.println("PASS sequential/parallel/distributed parity");}}

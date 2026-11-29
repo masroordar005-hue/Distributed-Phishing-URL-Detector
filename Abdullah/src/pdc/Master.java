@@ -1,0 +1,8 @@
+package pdc;
+import java.net.*;import java.io.*;import java.util.*;import java.util.concurrent.*;
+public class Master {
+ public record Batch(int[] scores,long nanos){}
+ public record Result(int[] scores,long elapsedNanos,long workerNanos){}
+ public static Result scan(List<String> urls,List<String> workers,String mode)throws Exception{if(workers.isEmpty())throw new IllegalArgumentException("No workers");long start=System.nanoTime();ExecutorService pool=Executors.newFixedThreadPool(workers.size());try{List<Future<Batch>> jobs=new ArrayList<>();for(int i=0;i<workers.size();i++){int a=i*urls.size()/workers.size(),b=(i+1)*urls.size()/workers.size();String endpoint=workers.get(i);jobs.add(pool.submit(()->send(urls.subList(a,b),endpoint,mode)));}int[] all=new int[urls.size()];int pos=0;long total=0;for(Future<Batch> job:jobs){Batch b=job.get();System.arraycopy(b.scores(),0,all,pos,b.scores().length);pos+=b.scores().length;total+=b.nanos();}return new Result(all,System.nanoTime()-start,total);}finally{pool.shutdownNow();}}
+ static Batch send(List<String> urls,String endpoint,String mode)throws IOException{String[] p=endpoint.trim().split(":");try(Socket s=new Socket()){s.connect(new InetSocketAddress(p[0],Integer.parseInt(p[1])),5000);s.setSoTimeout(60000);DataOutputStream out=new DataOutputStream(s.getOutputStream());DataInputStream in=new DataInputStream(s.getInputStream());out.writeUTF(mode);out.writeInt(urls.size());for(String u:urls)out.writeUTF(u);out.flush();if(!in.readBoolean())throw new IOException(in.readUTF());long ns=in.readLong();int[] scores=new int[urls.size()];for(int i=0;i<scores.length;i++)scores[i]=in.readInt();return new Batch(scores,ns);}}
+}
